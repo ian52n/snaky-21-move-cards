@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snaky h = 2 shapes</title>
+<style>
+:root { --bg: #edf1ee; --surface: #f8faf8; --fg: #17201c; --muted: #55645c; --rule: #d0dbd4; --link: #2152b5; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #101513; --surface: #171e1a; --fg: #e1e9e4; --muted: #94a39b; --rule: #29342e; --link: #93b2ff; color-scheme: dark; }
+}
+body { margin: 0 auto; max-width: 1120px; padding: 16px; background: var(--bg); color: var(--fg); font: 15px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+h1 { margin: 0 0 8px; font: 600 1.9rem/1.1 "STIX Two Text", Cambria, Georgia, serif; }
+h2 { margin: 28px 0 10px; font-size: 1.05rem; }
+p { margin: 0 0 6px; max-width: 70ch; }
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.tile { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; font-size: 0.8rem; }
+.tile small { color: var(--muted); }
+.tile a { display: block; color: var(--link); font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; text-decoration: none; }
+.tile a:hover { text-decoration: underline; }
+/* Cells stay white in both themes, as in the other pages. */
+svg { display: block; overflow: visible; }
+.cell { fill: #fff; stroke: #3a423d; stroke-width: 0.07; }
+.x { stroke: #131615; stroke-width: 0.11; stroke-linecap: round; }
+</style>
+</head>
+<body>
+<h1>h = 2 shapes</h1>
+<p>The rows of <code>combined_bases.csv</code>. Maker owns the X cells. He needs either blank cell to win.</p>
+<p>A blue number is a card of Appendix D with this shape: A and the pivot are the X cells, and the rest of T is blank.
+  A number with dots is an inline expression: 357.2 is the 2nd child of card 357.
+  Cards that share a shape differ only in which X is the pivot.</p>
+<h2 id="yes-title"></h2>
+<div class="tiles" id="yes"></div>
+<h2 id="no-title"></h2>
+<div class="tiles" id="no"></div>
+
+<script src="shapes.js"></script>
+<script>
+// Drawing only: the shapes and their card numbers come from shapes.js, written by match.py.
+const SIZE = 14; // pixels per cell
+
+function board(shape) {
+  const cells = shape.owned.concat(shape.needed);
+  const W = Math.max(...cells.map((c) => c[0])) + 1, H = Math.max(...cells.map((c) => c[1])) + 1;
+  let s = '<svg width="' + W * SIZE + '" height="' + H * SIZE + '" viewBox="0 0 ' + W + ' ' + H + '">';
+  // y grows upward, as in the paper's figures.
+  for (const [x, y] of cells) s += '<rect class="cell" x="' + x + '" y="' + (H - 1 - y) + '" width="1" height="1"/>';
+  for (const [x, y] of shape.owned) {
+    const X = x, Y = H - 1 - y;
+    s += '<path class="x" d="M' + (X + .26) + ' ' + (Y + .26) + 'l.48 .48m0 -.48l-.48 .48"/>';
+  }
+  return s + '</svg>';
+}
+
+// An inline expression links to the card it is written in.
+const link = (label) => '<a href="../index.html#c' + label.split('.')[0] + '">' + label + '</a>';
+const tile = (shape) => '<div class="tile">' + board(shape)
+  + '<div>' + shape.cards.map(link).join('') + '<small>row ' + shape.row + '</small></div></div>';
+
+const yes = SHAPES.filter((s) => s.cards.length), no = SHAPES.filter((s) => !s.cards.length);
+const count = (n) => n.toLocaleString('en-US');
+document.getElementById('yes-title').textContent = count(yes.length) + ' shapes in Appendix D';
+document.getElementById('no-title').textContent = count(no.length) + ' shapes not in Appendix D';
+document.getElementById('yes').innerHTML = yes.map(tile).join('');
+document.getElementById('no').innerHTML = no.map(tile).join('');
+</script>
+</body>
+</html>
